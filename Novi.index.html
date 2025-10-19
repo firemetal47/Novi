@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Local Workspace — Home · Assignment Tracker · Inbox · AI</title>
+<style>
+  /* Dark Notion-like style tuned to your screenshot */
+  :root{
+    --bg:#0b0e12;
+    --panel:#0f1317;
+    --muted:#9aa4b2;
+    --text:#e6eef6;
+    --accent:#d6caa3; /* subtle gold for boards */
+    --card-shadow: 0 8px 28px rgba(0,0,0,0.6);
+    --glass: rgba(255,255,255,0.02);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  .app{display:grid;grid-template-columns:260px 1fr 380px;gap:18px;height:100vh;padding:18px}
+  @media (max-width:1100px){ .app{grid-template-columns:220px 1fr; grid-template-rows: 1fr 520px} .ai-panel{grid-column:1/3} }
+  @media (max-width:720px){ .app{grid-template-columns:1fr; grid-template-rows:auto auto auto} .sidebar{order:0} .main{order:1} .ai-panel{order:2} }
+
+  .panel{background:linear-gradient(180deg,var(--panel), #0b1014);border-radius:10px;padding:14px;box-shadow:var(--card-shadow);border:1px solid rgba(255,255,255,0.02)}
+  /* Sidebar */
+  .sidebar{display:flex;flex-direction:column;gap:10px}
+  .brand{display:flex;gap:10px;align-items:center;padding:6px 4px}
+  .logo{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#1f2937,#111827);display:grid;place-items:center;color:#fff;font-weight:800}
+  .acct{font-size:13px;color:var(--muted)}
+  .nav{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+  .nav .nav-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer;color:var(--text);font-weight:600}
+  .nav .nav-item:hover{background:rgba(255,255,255,0.02)}
+  .nav .nav-item.active{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+
+  .favorites{margin-top:8px}
+  .small-muted{font-size:12px;color:var(--muted)}
+
+  /* Main area */
+  .main{display:flex;flex-direction:column;gap:12px}
+  .hero{display:flex;justify-content:space-between;align-items:center}
+  .welcome{font-size:22px;font-weight:800}
+  .hero-right{display:flex;gap:8px;align-items:center}
+  .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-weight:700}
+
+  .overview{display:flex;gap:12px;margin-top:8px}
+  .ov-card{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:12px;border-radius:10px;width:180px;border:1px solid rgba(255,255,255,0.02)}
+  .ov-card h3{margin:0;font-size:13px;color:var(--muted)}
+  .ov-card .num{font-size:20px;font-weight:800;margin-top:6px}
+
+  /* Board */
+  .board{display:flex;gap:14px;align-items:flex-start;overflow:auto;padding-bottom:20px}
+  .column{min-width:300px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02));border:1px solid rgba(255,255,255,0.02)}
+  .col-label{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.02)}
+  .card .title{font-weight:700}
+  .card .meta{font-size:12px;color:var(--muted);margin-top:6px}
+  .add-item{padding:10px;border-radius:8px;border:1px dashed rgba(255,255,255,0.03);cursor:pointer;color:var(--muted);text-align:center}
+
+  /* tasks side / inbox */
+  .ai-panel{display:flex;flex-direction:column;gap:10px}
+  .tasks-area{display:flex;flex-direction:column;gap:8px}
+  .task-input{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:var(--text)}
+  .task-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
+  .task-item{display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;background:rgba(0,0,0,0.1);border:1px solid rgba(255,255,255,0.02)}
+  .kanban{display:flex;gap:8px;overflow:auto;padding-top:10px}
+
+  /* inbox */
+  .inbox-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
+  .email-item{padding:10px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.02);display:flex;flex-direction:column;gap:6px}
+  .email-item .from{font-weight:700}
+  .email-item .snippet{color:var(--muted);font-size:13px}
+  .email-compose{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .input, textarea{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:var(--text)}
+  textarea{min-height:80px;resize:vertical}
+
+  /* ai */
+  .ai-messages{flex:1;overflow:auto;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);min-height:160px}
+  .msg{padding:10px;border-radius:8px;margin-bottom:8px}
+  .msg.user{background:linear-gradient(90deg, rgba(99,102,241,0.12), rgba(99,102,241,0.06));text-align:right}
+  .msg.ai{background:linear-gradient(90deg, rgba(14,165,233,0.06), rgba(14,165,233,0.03))}
+
+  .small{font-size:12px;color:var(--muted)}
+  button.btn{padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:#0b0e12;cursor:pointer;font-weight:700}
+  button.ghost{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--text);cursor:pointer}
+</style>
+</head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px 0 18px">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div style="width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#111827,#374151);display:grid;place-items:center;font-weight:900">N</div>
+      <div>
+        <div style="font-weight:900">Nicolas's Workspace</div>
+        <div class="small muted" style="color:var(--muted)">Private • Local</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="small-muted">Theme</div>
+      <button id="themeToggle" class="ghost">Toggle</button>
+      <button id="exportBtn" class="ghost">Export</button>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar panel">
+      <div class="brand">
+        <div class="logo">N</div>
+        <div>
+          <div style="font-weight:800">Nicolas</div>
+          <div class="acct">Private</div>
+        </div>
+      </div>
+
+      <div class="nav">
+        <div class="nav-item active" data-page="home">🏠 Home</div>
+        <div class="nav-item" data-page="tracker">📋 Assignment Tracker</div>
+        <div class="nav-item" data-page="inbox">📬 Inbox</div>
+        <div class="nav-item" data-page="ai">🤖 Notion AI</div>
+      </div>
+
+      <div style="margin-top:10px;border-top:1px solid rgba(255,255,255,0.02);padding-top:10px">
+        <div class="small-muted">Favorites</div>
+        <div style="margin-top:8px">
+          <div class="small-muted">Assignment Tracker</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main panel" id="mainPanel">
+      <!-- Home -->
+      <div id="page-home">
+        <div class="hero">
+          <div>
+            <div class="welcome">Welcome back, <span style="color:var(--accent)">Nicolas</span> 👋</div>
+            <div class="small" style="margin-top:6px">Quick snapshot of your assignments and inbox</div>
+          </div>
+          <div class="hero-right">
+            <div class="pill">Last edited: <span id="lastEdited" class="small-muted">—</span></div>
+            <button id="quickNewTask" class="btn">+ New Task</button>
+          </div>
+        </div>
+
+        <div class="overview" style="margin-top:12px">
+          <div class="ov-card">
+            <h3>Not Started</h3>
+            <div class="num" id="count-notstarted">0</div>
+          </div>
+          <div class="ov-card">
+            <h3>In Progress</h3>
+            <div class="num" id="count-doing">0</div>
+          </div>
+          <div class="ov-card">
+            <h3>Complete</h3>
+            <div class="num" id="count-done">0</div>
+          </div>
+          <div class="ov-card" style="flex:1">
+            <h3>Latest unread emails</h3>
+            <div id="home-emails" style="margin-top:8px" class="small-muted">No unread emails</div>
+          </div>
+        </div>
+
+        <div style="margin-top:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:800">Recent board</div>
+            <div class="small-muted">Assignment Tracker • Board view</div>
+          </div>
+          <div id="home-board-preview" style="margin-top:10px" class="board"></div>
+        </div>
+      </div>
+
+      <!-- Tracker -->
+      <div id="page-tracker" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:900">Assignment Tracker</div>
+          <div style="display:flex;gap:8px">
+            <input id="filterTasks" class="small-muted" placeholder="Filter tasks..." style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.02);color:var(--muted)"/>
+            <button id="newTaskBtn" class="btn">+ New</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="board" id="board">
+          <div class="column" data-col="todo">
+            <div class="col-label"><div style="width:10px;height:10px;border-radius:3px;background:#4b5563"></div><div style="font-weight:800">Not Started</div></div>
+            <div class="col-body" id="col-todo"></div>
+            <div class="add-item" data-col="todo">+ New item</div>
+          </div>
+
+          <div class="column" data-col="doing">
+            <div class="col-label"><div style="width:10px;height:10px;border-radius:3px;background:#7c5f20"></div><div style="font-weight:800">In Progress</div></div>
+            <div class="col-body" id="col-doing"></div>
+            <div class="add-item" data-col="doing">+ New item</div>
+          </div>
+
+          <div class="column" data-col="done">
+            <div class="col-label"><div style="width:10px;height:10px;border-radius:3px;background:#14532d"></div><div style="font-weight:800">Complete</div></div>
+            <div class="col-body" id="col-done"></div>
+            <div class="add-item" data-col="done">+ New item</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inbox page -->
+      <div id="page-inbox" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:900">Inbox</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button id="addAccountBtn" class="btn">+ Add account</button>
+            <button id="fetchInboxBtn" class="ghost">Fetch</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:12px">
+          <div style="width:260px;display:flex;flex-direction:column;gap:8px">
+            <div style="font-weight:700">Accounts</div>
+            <div id="accountsList" style="display:flex;flex-direction:column;gap:8px"></div>
+            <div class="small-muted">Accounts store a short-lived access token (you must obtain via OAuth flow). Use the "Quick instructions" button when adding.</div>
+          </div>
+
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:700">Messages</div>
+              <div class="small-muted" id="inbox-count">0</div>
+            </div>
+
+            <div class="inbox-list" id="inboxList"></div>
+
+            <div style="margin-top:8px">
+              <div style="font-weight:700">Compose</div>
+              <div class="email-compose">
+                <input id="composeTo" class="input" placeholder="To" />
+                <input id="composeSubj" class="input" placeholder="Subject" />
+                <textarea id="composeBody" class="input" placeholder="Message..."></textarea>
+                <div style="display:flex;gap:8px">
+                  <button id="sendEmailBtn" class="btn">Send</button>
+                  <button id="emailHelpBtn" class="ghost">Quick instructions</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI page -->
+      <div id="page-ai" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:900">Notion AI</div>
+          <div class="small-muted">Paste your OpenAI key below to use AI (local only)</div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+          <input id="openaiKey" class="input" placeholder="OpenAI API key (sk-...)" />
+          <select id="modelSelect" class="ghost">
+            <option value="gpt-4o-mini">gpt-4o-mini</option>
+            <option value="gpt-4o">gpt-4o</option>
+          </select>
+          <button id="clearAi" class="ghost">Clear</button>
+        </div>
+
+        <div style="margin-top:10px" class="ai-messages" id="aiMessages"></div>
+
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <textarea id="aiInput" placeholder="Ask me to summarize the page, create tasks, or draft emails..." class="input"></textarea>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button id="aiSend" class="btn">Send</button>
+            <button id="aiSys" class="ghost">Examples</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: Tasks + quick inbox + AI summary -->
+    <aside class="ai-panel panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800">Quick Tasks & Inbox</div>
+        <div class="small-muted">Overview</div>
+      </div>
+
+      <div class="tasks-area">
+        <input id="quickTaskInput" class="task-input" placeholder="Quick add task..." />
+        <div style="display:flex;gap:8px">
+          <button id="quickAddBtn" class="btn">Add</button>
+          <button id="openTrackerBtn" class="ghost">Go to board</button>
+        </div>
+        <div class="task-list" id="quickTasks"></div>
+      </div>
+
+      <div style="margin-top:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">Inbox snippet</div>
+          <div class="small-muted" id="quickInboxMeta">—</div>
+        </div>
+        <div id="quickInbox" style="margin-top:8px" class="inbox-list"></div>
+      </div>
+
+      <div style="margin-top:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">AI quick</div>
+          <div class="small-muted">Use AI panel for advanced requests</div>
+        </div>
+        <div style="margin-top:8px" class="small-muted">Tip: select a card and ask AI to "Create tasks" or "Summarize".</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modals & hidden inputs -->
+  <div id="modalRoot" style="display:none"></div>
+
+<script>
+/* =========================
+   Local Workspace Single-file App
+   - All data saved in localStorage
+   - Email integration: ready-to-connect. You must obtain provider OAuth access tokens (instructions in modal).
+   - OpenAI: paste key in AI panel to use.
+   ========================= */
+
+/* ---------- LocalStorage keys ---------- */
+const LS = {
+  PAGES: 'ws_pages_v2',
+  TASKS: 'ws_tasks_v2',
+  ACCOUNTS: 'ws_accounts_v2',
+  AI_KEY: 'ws_ai_key_v2'
+};
+
+/* ---------- App state ---------- */
+let tasks = JSON.parse(localStorage.getItem(LS.TASKS) || '[]'); // {id,title,col,done,meta}
+let accounts = JSON.parse(localStorage.getItem(LS.ACCOUNTS) || '[]'); // {id,provider,email,token}
+let aiKey = localStorage.getItem(LS.AI_KEY) || '';
+let lastEdited = localStorage.getItem('ws_last_edited') || '—';
+
+/* ---------- DOM refs ---------- */
+const navItems = document.querySelectorAll('.nav .nav-item');
+const pageHome = document.getElementById('page-home');
+const pageTracker = document.getElementById('page-tracker');
+const pageInbox = document.getElementById('page-inbox');
+const pageAi = document.getElementById('page-ai');
+const board = document.getElementById('board');
+const colTodo = document.getElementById('col-todo');
+const colDoing = document.getElementById('col-doing');
+const colDone = document.getElementById('col-done');
+const newTaskBtn = document.getElementById('newTaskBtn');
+const quickNewTask = document.getElementById('quickNewTask');
+const quickAddBtn = document.getElementById('quickAddBtn');
+const quickTaskInput = document.getElementById('quickTaskInput');
+const quickTasksEl = document.getElementById('quickTasks');
+const homeBoardPreview = document.getElementById('home-board-preview');
+
+const countNotStarted = document.getElementById('count-notstarted');
+const countDoing = document.getElementById('count-doing');
+const countDone = document.getElementById('count-done');
+const homeEmailsEl = document.getElementById('home-emails');
+
+const addAccountBtn = document.getElementById('addAccountBtn');
+const fetchInboxBtn = document.getElementById('fetchInboxBtn');
+const accountsList = document.getElementById('accountsList');
+const inboxList = document.getElementById('inboxList');
+const inboxCount = document.getElementById('inbox-count');
+const quickInbox = document.getElementById('quickInbox');
+const quickInboxMeta = document.getElementById('quickInboxMeta');
+
+const openaiKeyInput = document.getElementById('openaiKey');
+const aiSend = document.getElementById('aiSend');
+const aiMessages = document.getElementById('aiMessages');
+const aiInput = document.getElementById('aiInput');
+
+const composeTo = document.getElementById('composeTo');
+const composeSubj = document.getElementById('composeSubj');
+const composeBody = document.getElementById('composeBody');
+const sendEmailBtn = document.getElementById('sendEmailBtn');
+const emailHelpBtn = document.getElementById('emailHelpBtn');
+
+const exportBtn = document.getElementById('exportBtn');
+const themeToggle = document.getElementById('themeToggle');
+const lastEditedEl = document.getElementById('lastEdited');
+
+const filterTasks = document.getElementById('filterTasks');
+
+lastEditedEl.textContent = lastEdited;
+
+/* ---------- Utilities ---------- */
+const uid = (n=6) => Math.random().toString(36).slice(2, 2 + n);
+function saveState(){ localStorage.setItem(LS.TASKS, JSON.stringify(tasks)); localStorage.setItem(LS.ACCOUNTS, JSON.stringify(accounts)); localStorage.setItem(LS.AI_KEY, aiKey); localStorage.setItem('ws_last_edited', lastEdited); }
+function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+function formatDate(ts){ const d = new Date(ts || Date.now()); return d.toLocaleString(); }
+function setEdited(){ lastEdited = formatDate(); lastEditedEl.textContent = lastEdited; saveState(); }
+
+/* ---------- Navigation ---------- */
+navItems.forEach(n=>{
+  n.onclick = ()=>{
+    navItems.forEach(x=>x.classList.remove('active'));
+    n.classList.add('active');
+    const p = n.dataset.page;
+    pageHome.style.display = p==='home' ? '' : 'none';
+    pageTracker.style.display = p==='tracker' ? '' : 'none';
+    pageInbox.style.display = p==='inbox' ? '' : 'none';
+    pageAi.style.display = p==='ai' ? '' : 'none';
+  };
+});
+
+/* ---------- Tasks / Board ---------- */
+function renderBoardPreview(){
+  homeBoardPreview.innerHTML = '';
+  // show up to 2 cards per column
+  ['todo','doing','done'].forEach(col=>{
+    const colEl = document.createElement('div');
+    colEl.className = 'column';
+    colEl.style.minWidth = '180px';
+    const body = document.createElement('div');
+    body.style.display='flex'; body.style.flexDirection='column'; body.style.gap='8px';
+    tasks.filter(t=>t.col===col).slice(0,2).forEach(t=>{
+      const c = document.createElement('div'); c.className='card';
+      c.innerHTML = `<div class="title">${escapeHtml(t.title)}</div><div class="meta">${escapeHtml(t.meta||'')}</div>`;
+      body.appendChild(c);
+    });
+    colEl.appendChild(body);
+    homeBoardPreview.appendChild(colEl);
+  });
+}
+function renderCounts(){
+  const counts = {todo:0,doing:0,done:0};
+  tasks.forEach(t=> counts[t.col] = (counts[t.col] || 0) + 1 );
+  countNotStarted.textContent = counts.todo;
+  countDoing.textContent = counts.doing;
+  countDone.textContent = counts.done;
+}
+function renderBoard(){
+  colTodo.innerHTML=''; colDoing.innerHTML=''; colDone.innerHTML='';
+  tasks.filter(t=> t.title.toLowerCase().includes((filterTasks.value||'').toLowerCase())).forEach(t=>{
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.draggable = true;
+    el.dataset.id = t.id;
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div class="title">${escapeHtml(t.title)}</div><div class="small-muted">${t.due? escapeHtml(t.due) : ''}</div></div>
+                    <div class="meta">${escapeHtml(t.meta||'')}</div>
+                    <div style="display:flex;gap:6px;margin-top:8px">
+                      <button class="ghost" data-act="edit">Edit</button>
+                      <button class="ghost" data-act="del">Delete</button>
+                    </div>`;
+    el.ondragstart = (e)=> e.dataTransfer.setData('text/plain', t.id);
+    el.querySelector('[data-act="edit"]').onclick = ()=> editTask(t.id);
+    el.querySelector('[data-act="del"]').onclick = ()=> { tasks = tasks.filter(x=>x.id!==t.id); setEdited(); saveState(); renderAll(); };
+    if(t.col==='todo') colTodo.appendChild(el);
+    if(t.col==='doing') colDoing.appendChild(el);
+    if(t.col==='done') colDone.appendChild(el);
+  });
+}
+['col-todo','col-doing','col-done'].forEach(id=>{
+  const el = document.getElementById(id);
+  el.ondragover = e=> e.preventDefault();
+  el.ondrop = e=>{
+    const tid = e.dataTransfer.getData('text/plain');
+    const t = tasks.find(x=>x.id===tid);
+    if(t){ t.col = el.id.replace('col-',''); setEdited(); saveState(); renderAll(); }
+  };
+});
+document.querySelectorAll('.add-item').forEach(btn=>{
+  btn.onclick = ()=> {
+    const col = btn.dataset.col;
+    const title = prompt('New item title');
+    if(title){ tasks.unshift({id:uid(6), title, meta:'', col, done:false}); setEdited(); saveState(); renderAll(); }
+  };
+});
+
+newTaskBtn.onclick = ()=> {
+  const title = prompt('Task title');
+  if(title){ tasks.unshift({id:uid(6), title, meta:'', col:'todo', done:false}); setEdited(); saveState(); renderAll(); }
+};
+quickNewTask.onclick = ()=> {
+  const title = prompt('Quick task title');
+  if(title){ tasks.unshift({id:uid(6), title, meta:'', col:'todo', done:false}); setEdited(); saveState(); renderAll(); }
+};
+quickAddBtn.onclick = ()=> {
+  const title = quickTaskInput.value.trim();
+  if(!title) return;
+  tasks.unshift({id:uid(6), title, meta:'', col:'todo', done:false});
+  quickTaskInput.value=''; setEdited(); saveState(); renderAll();
+};
+document.getElementById('openTrackerBtn').onclick = ()=> {
+  document.querySelector('[data-page="tracker"]').click();
+};
+
+filterTasks.addEventListener('input', ()=> renderBoard());
+
+function editTask(id){
+  const t = tasks.find(x=>x.id===id);
+  if(!t) return;
+  const title = prompt('Edit title', t.title);
+  if(title!==null) t.title = title;
+  const meta = prompt('Edit tags/meta', t.meta || '');
+  if(meta!==null) t.meta = meta;
+  setEdited(); saveState(); renderAll();
+}
+
+/* ---------- Inbox: accounts & messages ---------- */
+let inboxMessages = []; // cached messages for UI: {id,from,to,subj,snippet,unread,raw}
+function renderAccounts(){
+  accountsList.innerHTML='';
+  accounts.forEach(acc=>{
+    const el = document.createElement('div');
+    el.style.display='flex'; el.style.gap='8px'; el.style.alignItems='center';
+    el.innerHTML = `<div style="font-weight:700">${escapeHtml(acc.email||acc.provider)}</div>
+                    <div style="font-size:12px;color:var(--muted)">${escapeHtml(acc.provider)}</div>
+                    <div style="margin-left:auto;display:flex;gap:6px">
+                      <button class="ghost" data-act="fetch">Fetch</button>
+                      <button class="ghost" data-act="remove">Remove</button>
+                    </div>`;
+    el.querySelector('[data-act="remove"]').onclick = ()=> { if(confirm('Remove account?')){ accounts = accounts.filter(a=>a.id!==acc.id); saveState(); renderAccounts(); } };
+    el.querySelector('[data-act="fetch"]').onclick = ()=> fetchMessagesForAccount(acc.id);
+    accountsList.appendChild(el);
+  });
+  if(accounts.length===0){
+    accountsList.innerHTML = `<div class="small-muted">No accounts configured. Click "Add account" to add Gmail, iCloud, or Outlook (quick manual OAuth instructions provided).</div>`;
+  }
+}
+
+addAccountBtn.onclick = ()=> {
+  // modal UI: choose provider and paste token or view quick instructions
+  const provider = prompt('Provider (gmail / icloud / outlook):','gmail');
+  if(!provider) return;
+  const email = prompt('Account email (for display):','you@example.com');
+  if(!email) return;
+  // give user option: paste token now or view quick instructions
+  const token = prompt('Paste an ACCESS TOKEN for this account (or leave blank and follow quick instructions):','');
+  const id = uid(6);
+  accounts.unshift({id, provider: provider.toLowerCase(), email, token});
+  saveState();
+  renderAccounts();
+  if(token) { fetchMessagesForAccount(id); }
+  else { alert('Account added without token. Click "Fetch" on the account and follow quick instructions to obtain an OAuth access token (instructions provided next).'); showEmailInstructions(); }
+};
+
+function showEmailInstructions(){
+  alert(
+`Quick instructions (manual token):
+1) Gmail: use Google's OAuth Playground (or your own OAuth client) to authorize scopes:
+   - https://www.googleapis.com/auth/gmail.readonly
+   - https://www.googleapis.com/auth/gmail.send
+   After you get an access token (expires typically in 1 hour), paste it into the account entry.
+
+2) Outlook (Microsoft Graph): use Microsoft Graph Explorer or your app to get 'Mail.Read' and 'Mail.Send' tokens. Paste access token.
+
+3) iCloud: Apple Mail API requires different flows; often you will use app-specific passwords for IMAP. For web fetch, consult Apple's APIs.
+
+This app expects a short-lived Bearer token you paste into the account. For production you'd run a server-side OAuth flow.
+
+⚠️ Do not paste refresh tokens or client secrets into this file if you plan to share it.`
+  );
+}
+
+async function fetchMessagesForAccount(accId){
+  const acc = accounts.find(a=>a.id===accId);
+  if(!acc) return alert('Account not found');
+  if(!acc.token) return alert('No token present. Use "Add account" and paste an access token or follow quick instructions.');
+  // Handling Gmail & Outlook via REST endpoints if token valid.
+  try{
+    inboxMessages = []; // clear
+    if(acc.provider === 'gmail'){
+      // Gmail: list messages
+      const listRes = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages?labelIds=INBOX&q=is:unread&maxResults=10',{
+        headers: { Authorization: 'Bearer ' + acc.token }
+      });
+      if(!listRes.ok) throw new Error('Gmail list error: ' + listRes.status);
+      const listJson = await listRes.json();
+      const msgs = listJson.messages || [];
+      for(const m of msgs){
+        const getRes = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`, { headers: { Authorization: 'Bearer ' + acc.token }});
+        if(!getRes.ok) continue;
+        const data = await getRes.json();
+        const subj = (data.payload?.headers || []).find(h=>h.name==='Subject')?.value || '(no subject)';
+        const from = (data.payload?.headers || []).find(h=>h.name==='From')?.value || '';
+        inboxMessages.push({id: m.id, from, subj, snippet: data.snippet || '', provider: 'gmail', accountEmail: acc.email, raw: data, unread:true});
+      }
+    } else if(acc.provider === 'outlook' || acc.provider === 'microsoft'){
+      // Microsoft Graph: List messages
+      const res = await fetch('https://graph.microsoft.com/v1.0/me/mailFolders/Inbox/messages?$top=10&$filter=isRead eq false', { headers: { Authorization: 'Bearer ' + acc.token }});
+      if(!res.ok) throw new Error('Outlook list error: ' + res.status);
+      const j = await res.json();
+      (j.value || []).forEach(m=>{
+        inboxMessages.push({id: m.id, from: m.from?.emailAddress?.name || m.from?.emailAddress?.address, subj: m.subject, snippet: m.bodyPreview, provider:'outlook', accountEmail: acc.email, raw:m, unread: !m.isRead});
+      });
+    } else if(acc.provider === 'icloud'){
+      // iCloud web APIs are not public; provide placeholder / IMAP advice.
+      alert('iCloud fetch is not automated in this local demo. Use IMAP with a local script or paste messages manually.');
+    } else {
+      alert('Unsupported provider: ' + acc.provider);
+    }
+    renderInbox();
+  }catch(err){
+    console.error(err);
+    alert('Fetch failed: ' + (err.message || err));
+  }
+}
+
+function renderInbox(){
+  inboxList.innerHTML='';
+  inboxMessages.forEach(m=>{
+    const el = document.createElement('div'); el.className='email-item';
+    el.innerHTML = `<div style="display:flex;justify-content:space-between"><div class="from">${escapeHtml(m.from)}</div><div class="small-muted">${escapeHtml(m.accountEmail)}</div></div>
+                    <div style="font-weight:700">${escapeHtml(m.subj)}</div>
+                    <div class="snippet">${escapeHtml(m.snippet)}</div>`;
+    el.onclick = ()=> showEmailDetail(m);
+    inboxList.appendChild(el);
+  });
+  inboxCount.textContent = inboxMessages.length;
+  quickInbox.innerHTML = '';
+  inboxMessages.slice(0,3).forEach(m=>{
+    const el = document.createElement('div'); el.className='email-item';
+    el.innerHTML = `<div class="from">${escapeHtml(m.from)}</div><div class="snippet">${escapeHtml(m.snippet)}</div>`;
+    quickInbox.appendChild(el);
+  });
+  quickInboxMeta.textContent = inboxMessages.length + ' unread';
+  homeEmailsEl.textContent = inboxMessages.length ? (inboxMessages[0].from + ' — ' + inboxMessages[0].subj) : 'No unread emails';
+}
+
+function showEmailDetail(m){
+  alert(`From: ${m.from}\nSubject: ${m.subj}\n\nSnippet:\n${m.snippet}\n\n(For full viewing and reply, use a dedicated mail client or implement server-side fetch.)`);
+}
+
+/* Compose / send */
+sendEmailBtn.onclick = async ()=>{
+  const to = composeTo.value.trim();
+  const subj = composeSubj.value.trim();
+  const body = composeBody.value.trim();
+  if(!to || !subj || !body) return alert('Please fill To / Subject / Body');
+  if(accounts.length===0) return alert('No accounts configured to send from. Add an account and paste a token.');
+  // pick first account with token
+  const acc = accounts.find(a=>a.token);
+  if(!acc) return alert('No account has an access token. Paste token into account settings.');
+  try{
+    if(acc.provider === 'gmail'){
+      // Gmail send: requires RFC2822 raw message base64url encoded
+      const raw = [
+        `From: ${acc.email}`,
+        `To: ${to}`,
+        `Subject: ${subj}`,
+        `Content-Type: text/plain; charset="UTF-8"`,
+        ``,
+        body
+      ].join('\r\n');
+      const b64 = btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      const res = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
+        method:'POST', headers: { Authorization: 'Bearer ' + acc.token, 'Content-Type':'application/json' },
+        body: JSON.stringify({ raw: b64 })
+      });
+      if(!res.ok) throw new Error('Send failed: ' + res.status);
+      alert('Sent (Gmail).');
+    } else if(acc.provider === 'outlook' || acc.provider === 'microsoft'){
+      const msg = { message: { subject: subj, body: { contentType: 'Text', content: body }, toRecipients: [{ emailAddress:{ address: to } }] }, saveToSentItems: true };
+      const res = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+        method:'POST', headers: { Authorization: 'Bearer ' + acc.token, 'Content-Type':'application/json' }, body: JSON.stringify(msg)
+      });
+      if(!res.ok) throw new Error('Send failed: ' + res.status);
+      alert('Sent (Outlook).');
+    } else {
+      alert('Sending via iCloud not implemented in this demo. Use your normal mail client or a server-side gateway.');
+    }
+  }catch(err){
+    console.error(err);
+    alert('Send error: ' + (err.message || err));
+  }
+};
+
+/* ---------- AI integration (OpenAI) ---------- */
+openaiKeyInput.value = aiKey;
+function appendAiMessage(text, who='ai'){
+  const el = document.createElement('div');
+  el.className = 'msg ' + (who==='user' ? 'user' : 'ai');
+  el.textContent = text;
+  aiMessages.appendChild(el);
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+}
+aiSend.onclick = async ()=>{
+  const txt = aiInput.value.trim();
+  if(!txt) return;
+  appendAiMessage(txt, 'user');
+  aiInput.value='';
+  aiKey = openaiKeyInput.value.trim();
+  localStorage.setItem(LS.AI_KEY, aiKey);
+  if(!aiKey) return appendAiMessage('No OpenAI key set. Paste your key in the input above.', 'ai');
+  // Build context from home/tracker tasks
+  let ctx = `User: Nicolas\n\nTasks summary:\n`;
+  tasks.slice(0,50).forEach(t=> ctx += `- [${t.col}] ${t.title}\n`);
+  ctx += `\nPlease respond concisely to the user request below:\n${txt}`;
+  appendAiMessage('…thinking', 'ai');
+  const last = aiMessages.lastChild;
+  try{
+    const model = document.getElementById('modelSelect').value || 'gpt-4o-mini';
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + aiKey },
+      body: JSON.stringify({
+        model,
+        messages: [{role:'system',content:'You are a helpful workspace assistant.'},{role:'user',content:ctx}],
+        max_tokens: 600, temperature: 0.2
+      })
+    });
+    if(!res.ok){ const t = await res.text(); last.textContent = 'AI error: ' + res.status + ' — ' + t; return; }
+    const j = await res.json();
+    const content = j?.choices?.[0]?.message?.content || JSON.stringify(j);
+    last.textContent = content;
+  }catch(err){
+    console.error(err);
+    last.textContent = 'AI request failed: ' + (err.message || err);
+  }
+};
+document.getElementById('clearAi').onclick = ()=> aiMessages.innerHTML='';
+
+/* ---------- Export / Import ---------- */
+exportBtn.onclick = ()=>{
+  const blob = new Blob([JSON.stringify({tasks,accounts,inboxMessages,aiKey,lastEdited},null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'workspace-export.json'; a.click(); URL.revokeObjectURL(url);
+};
+
+/* ---------- Misc UI wiring ---------- */
+renderAll = ()=>{
+  renderBoard();
+  renderCounts();
+  renderBoardPreview();
+  renderQuickTasks();
+  renderAccounts();
+  renderInbox();
+  saveState();
+};
+function renderQuickTasks(){
+  quickTasksEl.innerHTML='';
+  tasks.slice(0,6).forEach(t=>{
+    const el = document.createElement('div'); el.className='task-item';
+    el.innerHTML = `<div style="flex:1">${escapeHtml(t.title)}</div><div style="display:flex;gap:6px"><button class="ghost" data-act="done">${t.col==='done' ? '✓' : '→'}</button></div>`;
+    el.querySelector('[data-act="done"]').onclick = ()=> { t.col = t.col==='done' ? 'todo' : 'done'; setEdited(); saveState(); renderAll(); };
+    quickTasksEl.appendChild(el);
+  });
+}
+
+fetchInboxBtn.onclick = ()=> {
+  if(accounts.length===0) return alert('Add an account first. Use quick instructions to obtain an access token for Gmail/Outlook.');
+  // fetch for all accounts that have tokens
+  accounts.filter(a=>a.token).forEach(a=> fetchMessagesForAccount(a.id));
+};
+
+emailHelpBtn.onclick = showEmailInstructions;
+
+/* Initialize */
+if(tasks.length===0){
+  // seed example tasks similar to screenshot
+  tasks = [
+    {id:uid(6), title:'Week 6 Portfolio', meta:'Welding Tech • Low • Due Oct 21, 2025', col:'doing'},
+    {id:uid(6), title:'CodeHS Partner Project', meta:'Computer Science • High • Due Oct 16, 2025', col:'doing'},
+    {id:uid(6), title:'Asia - Country Profile Project', meta:'World History • High • Due Oct 16, 2025', col:'done'}
+  ];
+  saveState();
+}
+renderAll();
+
+/* Keyboard */
+document.addEventListener('keydown', e=>{
+  if(e.key === 'n' && (e.ctrlKey || e.metaKey)){ newTaskBtn.click(); e.preventDefault(); }
+});
+
+/* small helpers - persistence on unload */
+window.addEventListener('beforeunload', ()=> saveState());
+
+</script>
+</body>
+</html>
